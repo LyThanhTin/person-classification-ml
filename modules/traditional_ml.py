@@ -1,32 +1,43 @@
-"""
-Input: feature vector
-Example:
-ResNet features
-        ↓
-traditional_ml.py
-(SVM, Logistic Regression, Random Forest)
+from sklearn.svm import SVC
 
-Example:
-X_train
-    ↓
-SVM.fit(X_train, y_train)
-    ↓
-trained classifier
 
-Then:
-X_test
-   ↓
-SVM.predict()
-   ↓
-0 / 1
+def create_classifier(classifier_name="svm", **kwargs):
+    """
+    Create a traditional ML classifier.
 
-Input:
-X_train
-y_train
-X_test
-(X = deep feature vectors
-y = Person / No Person)
+    Args:
+        classifier_name: Name of the classifier.
+        **kwargs: Classifier-specific hyperparameters.
 
-Output:
-predictions / trained_model
-"""
+    Returns:
+        Initialized classifier.
+    """
+
+    if classifier_name == "svm":
+        return SVC(**kwargs)
+
+    raise ValueError(f"Unsupported classifier: {classifier_name}")
+
+
+def train_classifier(model, X_train, y_train):
+    """
+    Train a traditional ML classifier.
+
+    Returns:
+        Trained classifier.
+    """
+
+    model.fit(X_train, y_train)
+
+    return model
+
+
+def predict(model, X):
+    """
+    Generate predictions using a trained classifier.
+
+    Returns:
+        Predicted labels.
+    """
+
+    return model.predict(X)
