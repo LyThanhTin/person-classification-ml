@@ -69,8 +69,8 @@ def train_model(model, train_loader, val_loader,optimizer, criterion=nn.BCELoss(
                   loss = criterion(output, target)
                   loss.backward()
                   optimizer.step()
-                  epoch_loss+=loss.item()
-            epoch_training_loss.append(epoch_loss)
+                  epoch_loss+=loss.item()*data.size(0)
+            epoch_training_loss.append(epoch_loss/len(train_loader.dataset))
             model.eval()
             with torch.no_grad():
                   epoch_loss=0      
@@ -79,6 +79,23 @@ def train_model(model, train_loader, val_loader,optimizer, criterion=nn.BCELoss(
                         target = target.to(device).float().view(-1, 1)
                         output = model(data)
                         val_loss = criterion(output, target)
-                        epoch_loss+=val_loss.item()
-                  epoch_val_loss.append(epoch_loss)
+                        epoch_loss+=val_loss.item()*data.size(0)
+                  epoch_val_loss.append(epoch_loss/len(val_loader.dataset))
+      return epoch_training_loss, epoch_val_loss
+
+def evaluate_model(model, test_loader, device="cuda"): #threshold = ???
+      model.eval()
+      correct = 0
+      total = 0
+      with torch.no_grad():
+            for data, target in test_loader:
+                  data = data.to(device)
+                  target = target.to(device).float().view(-1, 1)
+                  output = model(data)
+                  predicted = (output > 0.5).float() ### threshold needed
+                  total += target.size(0)
+                  correct += (predicted == target).sum().item()
+      accuracy = correct / total
+      #f1 score, precision, recall here
+      return accuracy
 
