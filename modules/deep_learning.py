@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
+from torchmetrics.classification import BinaryAUROC
 
 class DLModel(nn.Module):
       def __init__(self):
@@ -83,19 +83,36 @@ def train_model(model, train_loader, val_loader,optimizer, criterion=nn.BCELoss(
                   epoch_val_loss.append(epoch_loss/len(val_loader.dataset))
       return epoch_training_loss, epoch_val_loss
 
-def evaluate_model(model, test_loader, device="cuda"): #threshold = ???
+def evaluate_model(model, test_loader, threshold =0.5, device="cuda"):
       model.eval()
-      correct = 0
+      all_outputs = []
+      all_targets = []
+      tp = 0
+      fp = 0
+      tn = 0
+      fn = 0
       total = 0
       with torch.no_grad():
             for data, target in test_loader:
                   data = data.to(device)
                   target = target.to(device).float().view(-1, 1)
                   output = model(data)
-                  predicted = (output > 0.5).float() ### threshold needed
+                  all_outputs.append(output.cpu())
+                  all_targets.append(target.cpu())
+                  
+                  predicted = (output > threshold).float()
                   total += target.size(0)
-                  correct += (predicted == target).sum().item()
-      accuracy = correct / total
-      #f1 score, precision, recall here
-      return accuracy
 
+                  tp += ((predicted == 1) & (target == 1)).sum().item()
+                  fp += ((predicted == 1) & (target == 0)).sum().item()
+                  tn += ((predicted == 0) & (target == 0)).sum().item()
+                  fn += ((predicted == 0) & (target == 1)).sum().item()
+
+      precision = tp / (tp + fp) if (tp + fp) > 0 else 0
+      recall = tp / (tp + fn) if (tp + fn) > 0 else 0
+      f1 = 2 * (precision * recall) / (precision + recall) if (precision + recall) > 0 else 0
+      accuracy = (tp + tn) / total if total > 0 else 0
+      auroc_evaluator = BinaryAUROC()
+      AUC = auroc_evaluator(torch.cat(all_outputs), torch.cat(all_targets))
+
+      return f1, precision, recall, accuracy, AUC
