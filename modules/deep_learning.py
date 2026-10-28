@@ -1,6 +1,6 @@
 import torch
 import torch.nn as nn
-from torchmetrics.classification import BinaryAUROC
+from sklearn.metrics import roc_auc_score
 
 class DLModel(nn.Module):
       def __init__(self):
@@ -55,12 +55,12 @@ class DLModel(nn.Module):
 
 def train_model(model, train_loader, val_loader,optimizer, criterion=nn.BCELoss(), device="cuda"
                 ,epochs=10):
-      epoch_training_loss=[]
-      epoch_val_loss=[]
+      all_epoch_training_loss=[]
+      all_epoch_val_loss=[]
 
       for epoch in range(epochs):
             model.train()
-            epoch_loss=0
+            train_epoch_loss=0
             for batch_idx, (data, target) in enumerate(train_loader):
                   data = data.to(device)
                   target = target.to(device).float().view(-1, 1)
@@ -69,19 +69,21 @@ def train_model(model, train_loader, val_loader,optimizer, criterion=nn.BCELoss(
                   loss = criterion(output, target)
                   loss.backward()
                   optimizer.step()
-                  epoch_loss+=loss.item()*data.size(0)
-            epoch_training_loss.append(epoch_loss/len(train_loader.dataset))
+                  train_epoch_loss+=loss.item()*data.size(0)
+            all_epoch_training_loss.append(train_epoch_loss/len(train_loader.dataset))
             model.eval()
             with torch.no_grad():
-                  epoch_loss=0      
+                  val_epoch_loss=0      
                   for batch_idx, (data, target) in enumerate(val_loader):
                         data = data.to(device)
                         target = target.to(device).float().view(-1, 1)
                         output = model(data)
                         val_loss = criterion(output, target)
-                        epoch_loss+=val_loss.item()*data.size(0)
-                  epoch_val_loss.append(epoch_loss/len(val_loader.dataset))
-      return epoch_training_loss, epoch_val_loss
+                        val_epoch_loss+=val_loss.item()*data.size(0)
+                  all_epoch_val_loss.append(val_epoch_loss/len(val_loader.dataset))
+            if val_epoch_loss>all_epoch_val_loss[-1]:
+                  return all_epoch_training_loss, all_epoch_val_loss            
+      return all_epoch_training_loss, all_epoch_val_loss
 
 def evaluate_model(model, test_loader, threshold =0.5, device="cuda"):
       model.eval()
@@ -112,7 +114,8 @@ def evaluate_model(model, test_loader, threshold =0.5, device="cuda"):
       recall = tp / (tp + fn) if (tp + fn) > 0 else 0
       f1 = 2 * (precision * recall) / (precision + recall) if (precision + recall) > 0 else 0
       accuracy = (tp + tn) / total if total > 0 else 0
-      auroc_evaluator = BinaryAUROC()
-      AUC = auroc_evaluator(torch.cat(all_outputs), torch.cat(all_targets))
+      outputs = torch.cat(all_outputs).numpy().ravel()
+      targets = torch.cat(all_targets).numpy().ravel()
+      AUC = roc_auc_score(targets, outputs) if len(set(targets)) > 1 else float("nan")
 
       return f1, precision, recall, accuracy, AUC
