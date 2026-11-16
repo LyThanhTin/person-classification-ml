@@ -5,81 +5,43 @@ from torch.utils.data import Dataset
 DATASET_NAME = "benjamintli/coco2017-10k"
 PERSON_CLASS_ID = 0
 
+
 def get_image_label(objects):
-    """
-    Convert object-level annotations into an image-level
-    binary classification label.
+    """Return 1 when at least one COCO person annotation is present, else 0."""
+    return int(PERSON_CLASS_ID in objects["category"])
 
-    Returns:
-        1 -> image contains at least one person
-        0 -> image contains no person
-    """
-    categories = objects["category"]
-    return int(PERSON_CLASS_ID in categories)
 
-def load_person_dataset():
-    """
-    Load the dataset and convert object annotations
-    into binary image-level labels.
+def load_person_dataset(dataset_name=DATASET_NAME):
+    """Load Hugging Face data and return labeled original-train and held-out splits.
 
-    Returns:
-        Dataset:
-            A single Hugging Face Dataset containing:
-            - image
-            - label
+    The dataset's original validation split is reserved as the final test set by
+    this project. The original train split is divided into train/validation.
     """
-    dataset = load_dataset(DATASET_NAME)
-
+    dataset = load_dataset(dataset_name)
     train_dataset = dataset["train"].map(
-        lambda sample: {
-            "label": get_image_label(sample["objects"])
-        }
+        lambda sample: {"label": get_image_label(sample["objects"])},
+        desc="Creating image-level labels for training data",
     )
     test_dataset = dataset["validation"].map(
-        lambda sample: {
-            "label": get_image_label(sample["objects"])
-        }
+        lambda sample: {"label": get_image_label(sample["objects"])},
+        desc="Creating image-level labels for held-out data",
     )
+    columns = ["image", "label"]
+    return dataset, train_dataset.select_columns(columns), test_dataset.select_columns(columns)
 
-    train_dataset = train_dataset.select_columns(["image", "label"])
-    test_dataset = test_dataset.select_columns(["image", "label"])
-    
-    return train_dataset, test_dataset
 
 def split_train_validation(train_dataset, val_size=0.2, random_state=42):
-    """
-    Split the original training set into training and
-    validation sets while preserving the class distribution.
-
-    Args:
-        train_dataset: Original training dataset.
-        val_size: Fraction used for validation.
-        random_state: Random seed for reproducibility.
-
-    Returns:
-        train_dataset:
-            Training subset.
-
-        val_dataset:
-            Validation subset.
-    """
+    """Stratified split of the original training data; test data stays untouched."""
     indices = list(range(len(train_dataset)))
     labels = train_dataset["label"]
+    train_indices, val_indices = train_test_split(
+        indices, test_size=val_size, stratify=labels, random_state=random_state
+    )
+    return train_dataset.select(train_indices), train_dataset.select(val_indices)
 
-    train_indices, val_indices = train_test_split(indices, test_size=val_size, stratify=labels, random_state=random_state)
-
-    val_dataset = train_dataset.select(val_indices)
-    train_dataset = train_dataset.select(train_indices)
-
-    return train_dataset, val_dataset
 
 class PersonDataset(Dataset):
-    """
-    PyTorch Dataset wrapper for the Person vs. No Person task.
-
-    Image preprocessing is handled separately through "transform".
-    """
-
+    """PyTorch wrapper applying an optional image transform."""
     def __init__(self, dataset, transform=None):
         self.dataset = dataset
         self.transform = transform
@@ -89,11 +51,7 @@ class PersonDataset(Dataset):
 
     def __getitem__(self, index):
         sample = self.dataset[index]
-
-        image = sample["image"]
-        label = sample["label"]
-
+        image = sample["image"].convert("RGB")
         if self.transform is not None:
             image = self.transform(image)
-
-        return image, label
+        return image, int(sample["label"])

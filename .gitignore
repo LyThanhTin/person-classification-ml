@@ -1,19 +1,12 @@
-# Python caches
 __pycache__/
 *.py[cod]
-*$py.class
-
-# Jupyter Notebook
 .ipynb_checkpoints/
-
-# Data and Extracted Features
-data/
-*.npy
-*.h5
-*.pt
-*.pth
-
-# Virtual Environments
+.venv/
 venv/
-env/
 .env
+features/**
+!features/.gitkeep
+outputs/**
+!outputs/.gitkeep
+reports/*.pdf
+.DS_Store
