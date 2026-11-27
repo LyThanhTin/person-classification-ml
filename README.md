@@ -1,11 +1,14 @@
 # Binary Image Classification: Person vs No Person
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LyThanhTin/person-classification-ml/blob/main/notebooks/main.ipynb)
+
 ## 1. Course Information
 
 * **Course Name:** Machine Learning
 * **Course Code:** CO3117
 * **Semester:** Semester I
 * **Academic Year:** 2026-2027
+* **Class - Group:** CC02-19
 * **University:** Ho Chi Minh City University of Technology, VNU-HCM
 
 ## 2. Instructor
@@ -16,8 +19,8 @@
 
 | Full Name | Student ID | Email | Role / Contribution |
 | :--- | :--- | :--- | :--- |
-| Lý Thành Tín | 2453252 | tin.lythanh@hcmut.edu.vn | Preprocessing, Traditional ML |
-| Nguyễn Văn Trường Thịnh | 2453204 | iamthinh260606@gmail.com | EDA, Deep Learning Extension, Report |
+| Lý Thành Tín | 2453252 | tin.lythanh@hcmut.edu.vn | Preprocessing, Feature Extraction, Traditional ML, Evaluation, Report (100%) |
+| Nguyễn Văn Trường Thịnh | 2453204 | thinh.nguyen0334@hcmut.edu.vn | EDA, Deep Learning Extension, Verification, Evaluation, Report (100%) |
 
 ## 4. Assignment Objectives
 
@@ -63,16 +66,11 @@ The objectives are:
 
 The complete pipeline is designed to run in **Google Colab**.
 
-1. Upload or clone this repository into the Google Colab environment.
-2. Select **Runtime → Change runtime type → GPU** if GPU acceleration is available.
-3. Open `notebooks/main.ipynb`.
-4. Install the required dependencies using the first cell or by running:
-
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-5. Execute the notebook sequentially using **Runtime → Run all**.
+1. Click the **"Open In Colab"** badge at the top of this README (or open `notebooks/main.ipynb` directly in Google Colab).
+2. Select **Runtime → Change runtime type → T4 GPU** for GPU acceleration.
+3. Execute the notebook sequentially using **Runtime → Run all**.
+   - The first cell automatically clones/updates this repository inside Colab when running on Google Colab.
+   - The second cell automatically checks and installs any missing Python dependencies (or run `pip install -r requirements.txt` locally).
 
 ### Dataset and Pretrained Weights
 
@@ -80,7 +78,7 @@ The complete pipeline is designed to run in **Google Colab**.
 - No personal Google Drive mounting is required.
 - Pretrained model weights are downloaded through `torchvision` on first use.
 
-**Note:** PyTorch and torchvision wheels may differ depending on the operating system and CUDA environment. If installing `torch` or `torchvision` fails, install a compatible build using the official PyTorch installation selector before installing the remaining requirements.
+**Note:** PyTorch and torchvision wheels may differ depending on the operating system and CUDA environment. If installing `torch` or `torchvision` locally fails, install a compatible build using the official PyTorch installation selector before installing the remaining requirements.
 
 ## 6. Data Split and Evaluation Protocol
 
@@ -94,8 +92,8 @@ The project follows a three-way data split:
 
 The original training split is divided into:
 
-- 80% training data.
-- 20% validation data.
+- 80% training data (9,462 images).
+- 20% validation data (2,366 images).
 - Stratified splitting with random seed `42`.
 
 The original dataset validation split, containing 500 images, is reserved as the final held-out test set.
@@ -132,9 +130,9 @@ The main configuration options are available near the top of `notebooks/main.ipy
 | :--- | :--- |
 | `FEATURE_MODELS` | Select feature extractors: `resnet50`, `efficientnet_b0`, `vit_b_16` |
 | `CLASSIFIERS` | Select classifiers: `svm`, `logistic_regression`, `random_forest` |
-| `IMAGE_SIZE` | Input image size |
-| `FEATURE_BATCH_SIZE` | Batch size for feature extraction |
-| `CNN_BATCH_SIZE` | Batch size for CNN training |
+| `IMAGE_SIZE` | Input image size (`224`) |
+| `FEATURE_BATCH_SIZE` | Batch size for feature extraction (`32`) |
+| `CNN_BATCH_SIZE` | Batch size for CNN training (`32`) |
 | `FORCE_REEXTRACT` | Set to `True` to rebuild cached feature embeddings |
 
 For environments with limited GPU memory, reduce the batch size (e.g. 16 or 8). ViT-B/16 is the most computationally expensive feature extractor among the three options.
@@ -142,7 +140,7 @@ For environments with limited GPU memory, reduce the batch size (e.g. 16 or 8). 
 ## 8. Project Structure
 
 ```text
-person-classification-ml-copy/
+person-classification-ml/
 ├── modules/
 │   ├── data_loader.py
 │   ├── preprocessing.py
@@ -166,108 +164,10 @@ person-classification-ml-copy/
 │
 ├── outputs/                   # Generated models and results
 │
-├── reports/                   # Generated CSVs and report materials
+├── reports/                   # Final PDF report and exported CSVs
+│   ├── report.pdf
+│   ├── traditional_validation_results.csv
+│   └── final_test_comparison.csv
 │
 ├── requirements.txt
 └── README.md
-```
-
-### Project Workflow
-
-The project follows two separate pipelines that share the same dataset and preprocessing stage.
-
-```text
-                         DATASET
-                            |
-                            v
-                     data_loader
-                            |
-                            v
-                     preprocessing
-                            |
-               +------------+------------+
-               |                         |
-               v                         v
-       TRADITIONAL ML               DEEP LEARNING
-         PIPELINE                     PIPELINE
-               |                         |
-               v                         v
-      feature_extraction            custom CNN
-               |                         |
-               v                         v
-       feature vectors             predictions
-               |
-               v
-       traditional_ml
-               |
-               +------------+
-                            |
-                            v
-                        evaluation
-                            |
-                            v
-                      FINAL RESULTS
-```
-
-## 9. Generated Artifacts
-
-After a successful notebook execution, the following artifacts are generated.
-
-### Feature Embeddings
-
-Feature arrays are cached separately for each feature extractor:
-
-```text
-features/
-├── resnet50/
-├── efficientnet_b0/
-└── vit_b_16/
-```
-
-Each extractor produces:
-
-- `{train,val,test}_features.npy`
-- `{train,val,test}_labels.npy`
-
-### Model Outputs
-
-```text
-outputs/
-├── traditional_validation_results.csv
-├── final_test_comparison.csv
-├── best_traditional_model.joblib
-├── best_traditional_model_metadata.json
-└── best_custom_cnn.pt
-```
-
-### Report Materials
-
-```text
-reports/
-├── traditional_validation_results.csv
-└── final_test_comparison.csv
-```
-
-## 10. Report Checklist
-
-The final written report should cover:
-
-1. Problem definition and binary label convention.
-2. Dataset description and data-splitting strategy.
-3. Exploratory Data Analysis (EDA).
-4. Image preprocessing methodology.
-5. The three pretrained feature extractors and their embedding dimensions.
-6. The 3 × 3 traditional ML validation comparison.
-7. The selected traditional ML configuration and validation-selected probability threshold.
-8. Custom CNN architecture and training configuration.
-9. Final held-out test comparison between the selected traditional model and CNN.
-10. Confusion matrices and evaluation metrics.
-11. Limitations and reproducibility details.
-
-## 11. Links
-
-- **Google Colab Notebook:** [Not available]
-- **Project Repository:** [Not available]
-- **Project Report:** [Not available]
-
-## 12. Team Contributions
