@@ -1,6 +1,7 @@
 # Binary Image Classification: Person vs No Person
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/LyThanhTin/person-classification-ml/blob/main/notebooks/main.ipynb)
+[![View Report](https://img.shields.io/badge/Report-PDF-red?logo=adobeacrobatreader)](https://github.com/LyThanhTin/person-classification-ml/blob/main/reports/final_report.pdf)
 
 ## 1. Course Information
 
