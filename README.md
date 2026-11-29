@@ -73,6 +73,10 @@ The complete pipeline is designed to run in **Google Colab**.
    - The first cell automatically clones/updates this repository inside Colab when running on Google Colab.
    - The second cell automatically checks and installs any missing Python dependencies (or run `pip install -r requirements.txt` locally).
 
+### Library Requirements
+
+- **Core dependencies:** `torch`, `torchvision`, `datasets>=2.18`, `scikit-learn>=1.4`, `numpy`, `pandas>=2.1`, `matplotlib>=3.8`, `joblib>=1.3` (see [`requirements.txt`](./requirements.txt)).
+
 ### Dataset and Pretrained Weights
 
 - The dataset (`benjamintli/coco2017-10k`) is downloaded automatically from Hugging Face.
@@ -166,7 +170,7 @@ person-classification-ml/
 ├── outputs/                   # Generated models and results
 │
 ├── reports/                   # Final PDF report and exported CSVs
-│   ├── report.pdf
+│   ├── final_report.pdf
 │   ├── traditional_validation_results.csv
 │   └── final_test_comparison.csv
 │
